@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Орфографический тренажёр Дианы</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:radial-gradient(circle at top,#18224d,#050711 70%);
+  color:white;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:26px;
+}
+
+h1,.subtitle{
+  text-align:center;
+}
+
+.words{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(420px,1fr));
+  gap:12px;
+  max-height:580px;
+  overflow-y:auto;
+  padding:12px;
+  border-radius:18px;
+  background:rgba(255,255,255,.06);
+  box-shadow:0 0 25px rgba(0,255,255,.18);
+}
+
+.word{
+  font-size:23px;
+  padding:14px 16px;
+  border-radius:14px;
+  background:rgba(255,255,255,.08);
+  line-height:1.7;
+}
+
+input{
+  width:68px;
+  height:36px;
+  margin:0 3px;
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+  border-radius:8px;
+  border:2px solid #78f7ff;
+  background:white;
+}
+
+.correct{
+  background:#72ff9d;
+}
+
+.wrong{
+  background:#ff7777;
+}
+
+input:disabled{
+  opacity:1;
+  color:black;
+  cursor:not-allowed;
+}
+
+.controls{
+  text-align:center;
+  margin-top:22px;
+}
+
+button{
+  font-size:20px;
+  padding:12px 24px;
+  margin:7px;
+  border:none;
+  border-radius:14px;
+  cursor:pointer;
+  background:linear-gradient(135deg,#79f7ff,#b37cff);
+  font-weight:bold;
+}
+
+#result{
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+  margin-top:16px;
+}
+
+.errors{
+  display:none;
+  margin-top:18px;
+  padding:16px;
+  border-radius:16px;
+  background:rgba(255,80,80,.12);
+  border:1px solid rgba(255,120,120,.35);
+}
+
+.errors li{
+  font-size:21px;
+  margin:8px 0;
+}
+
+.stageBtns{
+  text-align:center;
+  margin:14px 0;
+}
+
+.stageBtns button{
+  font-size:16px;
+  padding:8px 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚀 Орфографический тренажёр Дианы</h1>
+
+<div class="subtitle" id="subtitle"></div>
+
+<div class="stageBtns" id="stageBtns"></div>
+
+<div class="words" id="words"></div>
+
+<div class="controls">
+  <button onclick="checkAnswers()">Проверить</button>
+  <button onclick="resetAnswers()">Сбросить</button>
+  <button onclick="prevStage()">Назад</button>
+  <button onclick="nextStage()">Следующий этап</button>
+</div>
+
+<div id="result"></div>
+
+<div id="errors" class="errors">
+  <h3>Ошибки:</h3>
+  <ul id="errorList"></ul>
+</div>
+
+</div>
+
+<script>
+
+const allWords = [
+
+{parts:["шёлковая лента, разв","вающаяся на ветру"], answers:["е"]},
+
+{parts:["На паруснике, находивш","мся далеко в море"], answers:["е"]},
+
+{parts:["Обеспоко","нный капитан вышел на мостик"], answers:["е"]},
+
+{parts:["Из-за болезни я не был в школе два месяца и вследстви"," этого очень отстал"], answers:["е"]},
+
+{parts:["Мы отважно проб","раемся по пр","чудливым колюч","м кустарникам"], answers:["и","и","и"]},
+
+{parts:["Осенний ветер пове","л холодом и заш","пел в колеях"], answers:["я","и"]},
+
+{parts:["В течени"," многих веков, тысяч","летий меняется форма"], answers:["е","е"]},
+
+{parts:["поэтому между ними образуются трещ","ны"], answers:["и"]},
+
+{parts:["Вот он остановился, прислуш","лся"], answers:["а"]},
+
+{parts:["дыханием ветра, насто","нного на душистых травах"], answers:["я"]},
+
+{parts:["ливень хлынет на опалённый зно","м мир"], answers:["е"]},
+
+{parts:["Ритм их падения становился медленн","е"], answers:["е"]},
+
+{parts:["под стел","щимся дёрном"], answers:["ю"]},
+
+{parts:["когда ураган вал","т её"], answers:["и"]},
+
+{parts:["лучи солнца к","снулись верхушек"], answers:["о"]},
+
+{parts:["проб","рался я с тяж","лой ношей"], answers:["и","ё"]},
+
+{parts:["в посвежевш","м воздухе"], answers:["е"]},
+
+{parts:["предстоит ноч","вка в лесу"], answers:["ё"]},
+
+{parts:["в продолжени"," оставшегося пути"], answers:["е"]},
+
+{parts:["изредк"," прокурлыч","т журавли"], answers:["а","у"]},
+
+{parts:["мокрая земля скрад","вает и топ","т конских копыт и ш","рох собач","их лап"], answers:["ы","о","о","ь"]},
+
+{parts:["лед","ным панц","рем покрываются реки"], answers:["я","и"]},
+
+{parts:["у тр","няя заря только что нач","нает окраш","вать небосклон"], answers:["ен","и","и"]},
+
+{parts:["Тёмно-син"," поверхность моря"], answers:["яя"]},
+
+{parts:["солнечный свет охват","вал и согревал"], answers:["ы"]},
+
+{parts:["небо непр","станно хмурилось"], answers:["е"]},
+
+{parts:["я прим","рился с тем, что пр","дётся ноч","вать"], answers:["и","и","е"]},
+
+{parts:["Атмосфера этой эпохи, слагавш","ся из неисч","слимых черт, почти потеряна для нас"], answers:["ая","и"]},
+
+{parts:["дыш","т июльский день"], answers:["и"]},
+
+{parts:["раскалённый воздух колыш","тся над лугами"], answers:["е"]},
+
+{parts:["трава стел","тся"], answers:["е"]},
+
+{parts:["дремл","т без живит","льной влаги листва"], answers:["е","е"]},
+
+{parts:["Пришлось разв","сти костёр. Дым от еловых ш","шек повалил густой"], answers:["е","и"]},
+
+{parts:["несколько п","латок на только что раскорч","ванной площадке"], answers:["а","ё"]},
+
+{parts:["рядом д","щатый домик"], answers:["о"]},
+
+{parts:["в течени"," недели"], answers:["е"]},
+
+{parts:["Небо то заволакивал","сь рыхлыми белыми обл","ками, то вдруг местами расчищал","сь"], answers:["о","а","о"]},
+
+{parts:["и тогда из-за раздвинутых туч показывал","сь л","зурь"], answers:["а","а"]},
+
+{parts:["туман почти рассе","лся"], answers:["я"]},
+
+{parts:["куда н"," взглянешь, стел","тся туман"], answers:["и","е"]},
+
+{parts:["просохли протал","нки, синеют луж","цы от раста","вшего снега"], answers:["и","и","я"]},
+
+{parts:["с р","льефным изображением голубя на обложк",""], answers:["е","е"]},
+
+{parts:["пр","рода ещё пр","спокойно дремл","т"], answers:["и","е","е"]},
+
+{parts:["р","сселись в","круг костра и стали р","ссказывать"], answers:["а","о","а"]},
+
+{parts:["Отбл","стали молнии. Буря отбуш","вала. Выпр","мляется рожь"], answers:["и","е","я"]},
+
+{parts:["серебр","ные капли забл","стали везде"], answers:["я","и"]},
+
+{parts:["листья кружат, уст","лая мокрую землю"], answers:["и"]},
+
+{parts:["ветер гудел непр","станно"], answers:["е"]},
+
+{parts:["тянул свою без","скусную песню"], answers:["ы"]},
+
+{parts:["Одуванчики — самый распространённый мед","нос в дикой флоре наш","й страны"], answers:["о","е"]},
+
+{parts:["их пение, не лиш","нное какой-то приятной мелодии"], answers:["ё"]},
+
+{parts:["пёс остановился в раздумь",""], answers:["е"]},
+
+{parts:["царские телохранит","ли бл","стали золотом"], answers:["е","и"]},
+
+{parts:["тиш","на успокоит","льная"], answers:["и","е"]},
+
+{parts:["сер","бристого ствола"], answers:["е"]},
+
+{parts:["она расст","лает жёлтые покрывала"], answers:["и"]},
+
+{parts:["се","щийся дождь"], answers:["ю"]},
+
+{parts:["В продолжени"," двух часов"], answers:["е"]},
+
+{parts:["шумят сосны, упирающ","еся в небо"], answers:["и"]},
+
+{parts:["под бур","ломом и сгнивш","й листвой"], answers:["е","е"]},
+
+{parts:["стрекоч","щие кузнечики"], answers:["у"]},
+
+{parts:["Озеро, взволнованное ветром, шумел"," у берегов"], answers:["о"]},
+
+{parts:["Трава, не орош","ная дождём, сиротливо приникла к земле"], answers:["ён"]},
+
+{parts:["Я рад предстоящ","й встреч"," с осенним лесом"], answers:["е","е"]},
+
+{parts:["Каких красок н"," увидишь здесь!"], answers:["е"]},
+
+{parts:["Из-под сруба старинной часов","нки"], answers:["е"]},
+
+{parts:["А дальше — лодки, причалы, пристан",", катера, плотины"], answers:["и"]},
+
+{parts:["Необычно соч","тание высокого неба с холодным ветром"], answers:["е"]},
+
+{parts:["скованная панц","рем мерзлота"], answers:["и"]},
+
+{parts:["лёгкой грустью ове","но всё вокруг"], answers:["я"]},
+
+{parts:["Осень — пора ув","дания природы"], answers:["я"]}
+
+];
+
+const perStage = 20;
+
+const stages = [];
+
+for(let i = 0; i < allWords.length; i += perStage){
+  stages.push(allWords.slice(i, i + perStage));
+}
+
+let currentStage = 0;
+
+function makeFull(item){
+
+  let result = "";
+
+  item.answers.forEach((answer, i) => {
+    result += item.parts[i] + `<b>${answer}</b>`;
+  });
+
+  result += item.parts[item.parts.length - 1];
+
+  return result;
+}
+
+function renderStage(){
+
+  const box = document.getElementById("words");
+
+  box.innerHTML = "";
+
+  stages[currentStage].forEach(item => {
+
+    const div = document.createElement("div");
+
+    div.className = "word";
+
+    div.dataset.full = makeFull(item);
+
+    let html = "";
+
+    item.answers.forEach((answer, i) => {
+
+      html += item.parts[i];
+
+      html += `<input data-answer="${answer}" maxlength="${answer.length}">`;
+
+    });
+
+    html += item.parts[item.parts.length - 1];
+
+    div.innerHTML = html;
+
+    box.appendChild(div);
+
+  });
+
+  document.getElementById("subtitle").textContent =
+  `Этап ${currentStage + 1} из ${stages.length}. Вставь пропущенные буквы`;
+
+  renderStageButtons();
+
+  clearResult();
+
+}
+
+function renderStageButtons(){
+
+  const box = document.getElementById("stageBtns");
+
+  box.innerHTML = "";
+
+  stages.forEach((_, index) => {
+
+    const btn = document.createElement("button");
+
+    btn.textContent = index + 1;
+
+    btn.onclick = () => {
+
+      currentStage = index;
+
+      renderStage();
+
+      window.scrollTo({top:0,behavior:"smooth"});
+
+    };
+
+    if(index === currentStage){
+      btn.style.outline = "3px solid white";
+    }
+
+    box.appendChild(btn);
+
+  });
+
+}
+
+function checkAnswers(){
+
+  const inputs = document.querySelectorAll("input[data-answer]");
+
+  let correct = 0;
+
+  let wrong = 0;
+
+  const errorList = document.getElementById("errorList");
+
+  errorList.innerHTML = "";
+
+  inputs.forEach(input => {
+
+    const user =
+      input.value.trim().toLowerCase().replaceAll("ё","е");
+
+    const right =
+      input.dataset.answer.toLowerCase().replaceAll("ё","е");
+
+    input.classList.remove("correct","wrong");
+
+    if(user === right){
+
+      input.classList.add("correct");
+
+      correct++;
+
+    } else {
+
+      input.classList.add("wrong");
+
+      wrong++;
+
+      const li = document.createElement("li");
+
+      li.innerHTML = input.parentElement.dataset.full;
+
+      if(!errorList.innerHTML.includes(li.innerHTML)){
+        errorList.appendChild(li);
+      }
+
+    }
+
+    input.disabled = true;
+
+  });
+
+  document.getElementById("result").textContent =
+  `Этап ${currentStage + 1}. Правильно: ${correct} | Ошибок: ${wrong}`;
+
+  document.getElementById("errors").style.display =
+  wrong ? "block" : "none";
+
+}
+
+function resetAnswers(){
+
+  document.querySelectorAll("input").forEach(input => {
+
+    input.value = "";
+
+    input.disabled = false;
+
+    input.classList.remove("correct","wrong");
+
+  });
+
+  clearResult();
+
+}
+
+function clearResult(){
+
+  document.getElementById("result").textContent = "";
+
+  document.getElementById("errorList").innerHTML = "";
+
+  document.getElementById("errors").style.display = "none";
+
+}
+
+function nextStage(){
+
+  if(currentStage < stages.length - 1){
+
+    currentStage++;
+
+    renderStage();
+
+    window.scrollTo({top:0,behavior:"smooth"});
+
+  } else {
+
+    document.getElementById("result").textContent =
+    "🎉 Все этапы пройдены!";
+
+  }
+
+}
+
+function prevStage(){
+
+  if(currentStage > 0){
+
+    currentStage--;
+
+    renderStage();
+
+    window.scrollTo({top:0,behavior:"smooth"});
+
+  }
+
+}
+
+renderStage();
+
+</script>
+
+</body>
+</html>
